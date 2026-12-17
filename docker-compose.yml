@@ -1,0 +1,38 @@
+services:
+  app-db:
+    image: postgres:16-alpine
+    container_name: queryn-app-db
+    environment:
+      POSTGRES_USER: queryn
+      POSTGRES_PASSWORD: queryn_local_dev_password
+      POSTGRES_DB: queryn_app
+    ports:
+      - "5432:5432"
+    volumes:
+      - queryn_app_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U queryn -d queryn_app"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  target-db:
+    image: postgres:16-alpine
+    container_name: queryn-target-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: target_local_dev_password
+      POSTGRES_DB: queryn_target
+    ports:
+      - "5433:5432"
+    volumes:
+      - queryn_target_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d queryn_target"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  queryn_app_pgdata:
+  queryn_target_pgdata:

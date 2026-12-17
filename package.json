@@ -1,0 +1,36 @@
+{
+  "name": "queryn",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Queryn — Interactive PostgreSQL Query Explorer",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace=@queryn/api",
+    "build": "npm run build --workspace=@queryn/shared && npm run build --workspace=@queryn/api",
+    "typecheck": "npm run typecheck --workspace=@queryn/shared && npm run typecheck --workspace=@queryn/api",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:integration": "vitest run --config vitest.integration.config.ts",
+    "db:migrate": "node-pg-migrate up -m database/migrations --database-url-var APP_DATABASE_URL",
+    "db:migrate:down": "node-pg-migrate down -m database/migrations --database-url-var APP_DATABASE_URL"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.21.0",
+    "@types/node": "^22.13.5",
+    "dotenv": "^16.4.7",
+    "eslint": "^9.21.0",
+    "node-pg-migrate": "^8.0.1",
+    "supertest": "^7.0.0",
+    "@types/supertest": "^6.0.2",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3",
+    "typescript-eslint": "^8.24.1",
+    "vitest": "^3.0.7"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
