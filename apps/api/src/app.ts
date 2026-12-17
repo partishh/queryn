@@ -1,0 +1,85 @@
+import cookieParser from 'cookie-parser';
+import cors from 'cors';
+import express, { type Express } from 'express';
+import helmet from 'helmet';
+import type { Pool } from 'pg';
+import type { AppConfig } from './config/env.js';
+import { checkDatabaseHealth } from './database/pool.js';
+import { createRequireAuth } from './middleware/auth.js';
+import { createRequireCsrf } from './middleware/csrf.js';
+import { createErrorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { requestIdMiddleware } from './middleware/requestId.js';
+import { createAuthRouter } from './modules/auth/auth.routes.js';
+import { AuthService } from './modules/auth/auth.service.js';
+import type { Logger } from './utils/logger.js';
+
+export interface AppDependencies {
+  config: AppConfig;
+  pool: Pool;
+  logger: Logger;
+}
+
+export function createApp(deps: AppDependencies): Express {
+  const app = express();
+  const { config, pool, logger } = deps;
+
+  app.disable('x-powered-by');
+  app.use(requestIdMiddleware);
+  app.use(helmet());
+  app.use(
+    cors({
+      origin: config.APP_ORIGIN,
+      credentials: true,
+    }),
+  );
+  app.use(express.json({ limit: '256kb' }));
+  app.use(cookieParser());
+
+  app.get('/health', (_req, res) => {
+    res.status(200).json({
+      success: true,
+      data: { status: 'ok' },
+    });
+  });
+
+  app.get('/ready', async (_req, res) => {
+    const dbReady = await checkDatabaseHealth(pool);
+    if (!dbReady) {
+      res.status(503).json({
+        success: false,
+        error: {
+          code: 'DATABASE_CONNECTION_FAILED',
+          message: 'Application database is not ready.',
+          requestId: res.getHeader('X-Request-Id') ?? 'unknown',
+        },
+      });
+      return;
+    }
+
+    res.status(200).json({
+      success: true,
+      data: { status: 'ready' },
+    });
+  });
+
+  const authService = new AuthService(pool, config.SESSION_SECRET, config.SESSION_TTL_SECONDS);
+  const requireAuth = createRequireAuth(authService);
+  const requireCsrf = createRequireCsrf(config.APP_ORIGIN);
+
+  app.use(
+    '/api/v1/auth',
+    createAuthRouter({
+      authService,
+      requireAuth,
+      requireCsrf,
+      cookieSecure: config.COOKIE_SECURE,
+      sessionTtlSeconds: config.SESSION_TTL_SECONDS,
+      appOrigin: config.APP_ORIGIN,
+    }),
+  );
+
+  app.use(notFoundHandler);
+  app.use(createErrorHandler(logger));
+
+  return app;
+}
