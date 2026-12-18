@@ -9,8 +9,8 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspace=@queryn/api",
-    "build": "npm run build --workspace=@queryn/shared && npm run build --workspace=@queryn/api",
-    "typecheck": "npm run typecheck --workspace=@queryn/shared && npm run typecheck --workspace=@queryn/api",
+    "build": "npm run build --workspace=@queryn/shared && npm run build --workspace=@queryn/plan-engine && npm run build --workspace=@queryn/api",
+    "typecheck": "npm run typecheck --workspace=@queryn/shared && npm run typecheck --workspace=@queryn/plan-engine && npm run typecheck --workspace=@queryn/api",
     "lint": "eslint .",
     "test": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
