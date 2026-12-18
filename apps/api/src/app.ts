@@ -9,6 +9,8 @@ import { createRequireAuth } from './middleware/auth.js';
 import { createRequireCsrf } from './middleware/csrf.js';
 import { createErrorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { requestIdMiddleware } from './middleware/requestId.js';
+import { createAnalysesRouter } from './modules/analyses/analyses.routes.js';
+import { AnalysesService } from './modules/analyses/analyses.service.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
 import { createConnectionsRouter } from './modules/connections/connections.routes.js';
@@ -95,10 +97,26 @@ export function createApp(deps: AppDependencies): Express {
     }),
   );
 
+  const analysesService = new AnalysesService(pool, connectionsService, {
+    maxQueryLength: config.MAX_QUERY_LENGTH,
+    queryTimeoutMs: config.QUERY_TIMEOUT_MS,
+    connectTimeoutMs: config.TARGET_CONNECT_TIMEOUT_MS,
+    maxConcurrentAnalyses: config.MAX_CONCURRENT_ANALYSES,
+  });
+
   app.use(
     '/api/v1/connections',
     createConnectionsRouter({
       connectionsService,
+      requireAuth,
+      requireCsrf,
+    }),
+  );
+
+  app.use(
+    '/api/v1/analyses',
+    createAnalysesRouter({
+      analysesService,
       requireAuth,
       requireCsrf,
     }),
