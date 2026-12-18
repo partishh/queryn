@@ -11,6 +11,8 @@ import { createErrorHandler, notFoundHandler } from './middleware/errorHandler.j
 import { requestIdMiddleware } from './middleware/requestId.js';
 import { createAuthRouter } from './modules/auth/auth.routes.js';
 import { AuthService } from './modules/auth/auth.service.js';
+import { createConnectionsRouter } from './modules/connections/connections.routes.js';
+import { ConnectionsService } from './modules/connections/connections.service.js';
 import type { Logger } from './utils/logger.js';
 
 export interface AppDependencies {
@@ -66,6 +68,21 @@ export function createApp(deps: AppDependencies): Express {
   const requireAuth = createRequireAuth(authService);
   const requireCsrf = createRequireCsrf(config.APP_ORIGIN);
 
+  const connectionsService = new ConnectionsService(
+    pool,
+    {
+      activeVersion: config.CREDENTIAL_KEY_VERSION,
+      activeKey: config.CREDENTIAL_ENCRYPTION_KEY,
+      previousKeys: config.CREDENTIAL_ENCRYPTION_KEYS_PREVIOUS,
+    },
+    {
+      allowPrivateTargets: config.ALLOW_PRIVATE_TARGETS,
+      allowedTargetHosts: config.ALLOWED_TARGET_HOSTS,
+      allowedTargetPorts: config.ALLOWED_TARGET_PORTS,
+    },
+    config.TARGET_CONNECT_TIMEOUT_MS,
+  );
+
   app.use(
     '/api/v1/auth',
     createAuthRouter({
@@ -75,6 +92,15 @@ export function createApp(deps: AppDependencies): Express {
       cookieSecure: config.COOKIE_SECURE,
       sessionTtlSeconds: config.SESSION_TTL_SECONDS,
       appOrigin: config.APP_ORIGIN,
+    }),
+  );
+
+  app.use(
+    '/api/v1/connections',
+    createConnectionsRouter({
+      connectionsService,
+      requireAuth,
+      requireCsrf,
     }),
   );
 
